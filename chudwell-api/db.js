@@ -84,6 +84,30 @@ async function initializeDatabase() {
     }
     await db.execute("INSERT OR IGNORE INTO schema_migrations (version) VALUES (3)");
   }
+
+  if (!appliedVersions.has(2)) {
+    const { rows: userColumns } = await db.execute("PRAGMA table_info(users)");
+    if (!userColumns.some((column) => column.name === "Role")) {
+      await db.execute("ALTER TABLE users ADD COLUMN Role TEXT NOT NULL DEFAULT 'reader'");
+    }
+    await db.execute("INSERT OR IGNORE INTO schema_migrations (version) VALUES (2)");
+  }
+
+  if (!appliedVersions.has(4)) {
+    await db.batch([
+      `CREATE TABLE IF NOT EXISTS reader_requests (
+        Id INTEGER PRIMARY KEY AUTOINCREMENT,
+        Reader_id INTEGER NOT NULL REFERENCES users(Id),
+        Book_title TEXT NOT NULL,
+        Request_text TEXT NOT NULL,
+        Status TEXT NOT NULL DEFAULT 'pending'
+          CHECK (Status IN ('pending', 'approved', 'rejected')),
+        Created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
+      "CREATE INDEX IF NOT EXISTS idx_reader_requests_reader ON reader_requests(Reader_id)",
+      "INSERT OR IGNORE INTO schema_migrations (version) VALUES (4)",
+    ], "write");
+  }
 }
 
 await initializeDatabase();

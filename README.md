@@ -146,6 +146,17 @@ Open the URL Vite prints. The API uses `http://localhost:3000` by default. Local
 
 ---
 
+## Shared reader/writer actions
+
+Chudwell includes a shared-backend reader request flow:
+
+- The Expo app in `chudwell-mobile/` lets a reader log in and create a request.
+- The request is stored in the hosted database in the `reader_requests` table.
+- Writer accounts can open `#/shared-requests` on the web app and approve or reject it.
+- Refreshing the mobile screen reads the same row again and shows the writer's status change.
+
+Run the mobile app with `EXPO_PUBLIC_API_URL` set to the deployed HTTPS API, not `localhost` on a physical phone. The local SQLite database and hosted Turso database are initialized with the same `reader_requests` migration.
+
 ## Persistent API database (Turso)
 
 Vercel functions do not provide a persistent local filesystem for application data. A SQLite file in the project or function environment is not a production database. The API uses a hosted Turso/libSQL database in production and refuses to start if its Turso URL or token is missing.

@@ -16,6 +16,7 @@ function initialUser() {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(initialUser);
+  const [token, setToken] = useState(() => localStorage.getItem("token") || "");
   useEffect(() => save(STORAGE.state, user), [user]);
 
   const role = user.isLoggedIn ? user.role : "guest";
@@ -35,6 +36,7 @@ export function AuthProvider({ children }) {
         normalize(knownAccount.email) === normalize(data.user.email),
     );
     localStorage.setItem("token", data.token);
+    setToken(data.token);
     setUser((u) => ({
       ...u,
       isLoggedIn: true,
@@ -50,6 +52,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     localStorage.removeItem("token");
+    setToken("");
     setUser((u) => ({ ...u, ...GUEST, userAvatar: u.userAvatar }));
   }, []);  
   const setDisplayName = useCallback((displayName) => setUser((u) => ({ ...u, displayName })), []);
@@ -57,8 +60,8 @@ export function AuthProvider({ children }) {
   const can = useCallback((permission) => Boolean(PERMISSIONS[role]?.[permission]), [role]);
 
   const value = useMemo(
-    () => ({ user, role, isLoggedIn: user.isLoggedIn, can, login, logout, setDisplayName, setAvatar }),
-    [user, role, can, login, logout, setDisplayName, setAvatar]
+    () => ({ user, token, role, isLoggedIn: user.isLoggedIn, can, login, logout, setDisplayName, setAvatar }),
+    [user, token, role, can, login, logout, setDisplayName, setAvatar]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

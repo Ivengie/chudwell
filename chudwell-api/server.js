@@ -285,6 +285,69 @@ app.get("/api/notifications", requireAuth, asyncRoute(async (req, res) => {
   })));
 }));
 
+// ---------- shared reader/writer requests ----------
+app.post("/api/reader-requests", requireAuth, asyncRoute(async (req, res) => {
+  const { bookTitle, requestText } = req.body ?? {};
+  const validBookTitle = typeof bookTitle === "string" && bookTitle.trim().length > 0 && bookTitle.trim().length <= 150;
+  const validRequestText = typeof requestText === "string" && requestText.trim().length > 0 && requestText.trim().length <= 1000;
+  if (!validBookTitle || !validRequestText) {
+    return res.status(400).json({ error: "Book title and request text are required." });
+  }
+
+  const result = await db.execute({
+    sql: `INSERT INTO reader_requests (Reader_id, Book_title, Request_text)
+          VALUES (?, ?, ?)`,
+    args: [req.user.id, bookTitle.trim(), requestText.trim()],
+  });
+  res.status(201).json({
+    id: Number(result.lastInsertRowid),
+    status: "pending",
+  });
+}));
+
+app.get("/api/reader-requests/mine", requireAuth, asyncRoute(async (req, res) => {
+  const { rows } = await db.execute({
+    sql: `SELECT r.Id AS id, r.Book_title AS bookTitle, r.Request_text AS requestText,
+                 r.Status AS status, r.Created_at AS createdAt
+          FROM reader_requests r
+          WHERE r.Reader_id = ?
+          ORDER BY r.Id DESC`,
+    args: [req.user.id],
+  });
+  res.json(rows.map((row) => ({ ...row, id: Number(row.id) })));
+}));
+
+app.get("/api/writer/reader-requests", requireAuth, requireRole("writer"), asyncRoute(async (_req, res) => {
+  const { rows } = await db.execute(`
+    SELECT r.Id AS id, r.Reader_id AS readerId, u.Username AS username,
+           r.Book_title AS bookTitle, r.Request_text AS requestText,
+           r.Status AS status, r.Created_at AS createdAt
+    FROM reader_requests r
+    JOIN users u ON u.Id = r.Reader_id
+    ORDER BY r.Id DESC
+  `);
+  res.json(rows.map((row) => ({
+    ...row,
+    id: Number(row.id),
+    readerId: Number(row.readerId),
+  })));
+}));
+
+app.patch("/api/writer/reader-requests/:id", requireAuth, requireRole("writer"), asyncRoute(async (req, res) => {
+  const { status } = req.body ?? {};
+  if (!["approved", "rejected"].includes(status)) {
+    return res.status(400).json({ error: "Status must be approved or rejected." });
+  }
+  const result = await db.execute({
+    sql: "UPDATE reader_requests SET Status = ? WHERE Id = ?",
+    args: [status, req.params.id],
+  });
+  if (result.rowsAffected === 0) {
+    return res.status(404).json({ error: "Request not found." });
+  }
+  res.json({ id: Number(req.params.id), status });
+}));
+
 app.use((error, _req, res, _next) => {
   console.error("API request failed:", error);
   res.status(500).json({ error: "An unexpected server error occurred." });
