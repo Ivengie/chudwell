@@ -9,21 +9,14 @@
     "ios": "expo start --ios"
   },
   "dependencies": {
-<<<<<<< HEAD
     "@expo-google-fonts/dm-mono": "^0.4.2",
     "@expo-google-fonts/playfair-display": "^0.4.2",
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
-=======
->>>>>>> 02a431ea52af0cc216061492119b837157d07a08
     "@expo/vector-icons": "^15.0.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~54.0.0",
     "expo-av": "~16.0.8",
-<<<<<<< HEAD
     "expo-font": "~14.0.12",
-=======
-    "expo-image-picker": "~17.0.11",
->>>>>>> 02a431ea52af0cc216061492119b837157d07a08
     "expo-secure-store": "~15.0.0",
     "expo-status-bar": "~3.0.0",
     "react": "19.1.0",
