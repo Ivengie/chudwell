@@ -1,6 +1,10 @@
 import * as SecureStore from "expo-secure-store";
 
+<<<<<<< HEAD
 const API_URL = (process.env.EXPO_PUBLIC_API_URL || "https://chudwell-chi.vercel.app").replace(/\/+$/, "");
+=======
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || "http://localhost:3000").replace(/\/+$/, "");
+>>>>>>> 02a431ea52af0cc216061492119b837157d07a08
 
 async function readResponse(response) {
   const text = await response.text();
@@ -79,6 +83,69 @@ export function getNotifications() {
   return authenticatedRequest("/api/notifications");
 }
 
+<<<<<<< HEAD
+=======
+export function createBook(book) {
+  return authenticatedRequest("/api/books", {
+    method: "POST",
+    body: JSON.stringify(book),
+  });
+}
+
+export function updateBook(id, book) {
+  return authenticatedRequest(`/api/books/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(book),
+  });
+}
+
+export function uploadCover(asset) {
+  return SecureStore.getItemAsync("access_token").then(async (token) => {
+    if (!token) throw new Error("Please log in.");
+    const form = new FormData();
+    form.append("cover", {
+      uri: asset.uri,
+      name: asset.fileName || "cover.jpg",
+      type: asset.mimeType || "image/jpeg",
+    });
+    let response;
+    try {
+      response = await fetch(`${API_URL}/api/upload/cover`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+    } catch {
+      throw new Error("Could not reach the Chudwell API. Check your internet connection.");
+    }
+    const data = await readResponse(response);
+    if (!response.ok) throw new Error(data.error || "Cover upload failed.");
+    return data.url;
+  });
+}
+
+export function getWriterRequests() {
+  return authenticatedRequest("/api/writer/reader-requests");
+}
+
+export function updateReaderRequest(id, status) {
+  return authenticatedRequest(`/api/writer/reader-requests/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function createReaderRequest(bookTitle, requestText) {
+  return authenticatedRequest("/api/reader-requests", {
+    method: "POST",
+    body: JSON.stringify({ bookTitle, requestText }),
+  });
+}
+
+export function getMyReaderRequests() {
+  return authenticatedRequest("/api/reader-requests/mine");
+}
+>>>>>>> 02a431ea52af0cc216061492119b837157d07a08
 
 export async function logout() {
   await SecureStore.deleteItemAsync("access_token");
