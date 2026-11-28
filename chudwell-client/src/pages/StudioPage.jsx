@@ -22,6 +22,9 @@ export default function StudioPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [chapterForm, setChapterForm] = useState(EMPTY_CHAPTER);
   const [editingIndex, setEditingIndex] = useState(null);
+  const [grammarSuggestions, setGrammarSuggestions] = useState([]);
+  const [grammarMessage, setGrammarMessage] = useState("");
+  const [isCheckingGrammar, setIsCheckingGrammar] = useState(false);
 
   // Load the form when a different book is opened.
   useEffect(() => {
@@ -41,7 +44,13 @@ export default function StudioPage() {
   if (!book) return <Navigate to="/" replace />;
 
   const setD = (k) => (e) => setDetails((d) => ({ ...d, [k]: e.target.value }));
-  const setC = (k) => (e) => setChapterForm((c) => ({ ...c, [k]: e.target.value }));
+  const setC = (k) => (e) => {
+    setChapterForm((c) => ({ ...c, [k]: e.target.value }));
+    if (k === "text") {
+      setGrammarSuggestions([]);
+      setGrammarMessage("");
+    }
+  };
 
   async function uploadCoverToCloud(file) {
     const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
@@ -115,6 +124,54 @@ export default function StudioPage() {
   function resetChapterForm() {
     setEditingIndex(null);
     setChapterForm(EMPTY_CHAPTER);
+    setGrammarSuggestions([]);
+    setGrammarMessage("");
+  }
+
+  async function checkGrammar() {
+    const text = chapterForm.text;
+    if (!text.trim()) {
+      setGrammarMessage("Write or paste some chapter text first.");
+      setGrammarSuggestions([]);
+      return;
+    }
+    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+    const authToken = token || localStorage.getItem("token") || localStorage.getItem("chudwell_token");
+    setIsCheckingGrammar(true);
+    setGrammarSuggestions([]);
+    setGrammarMessage("");
+    try {
+      const response = await fetch(`${apiUrl}/api/writer/grammar-check`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({ text }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "The grammar check failed. Please try again.");
+      setGrammarSuggestions(data.suggestions || []);
+      setGrammarMessage(data.suggestions?.length ? "Review each suggestion. Nothing changes until you apply it." : "No grammar suggestions found.");
+    } catch (error) {
+      setGrammarMessage(error.message || "Could not reach the grammar helper. Please try again.");
+    } finally {
+      setIsCheckingGrammar(false);
+    }
+  }
+
+  function applyGrammarSuggestion(suggestion) {
+    const text = chapterForm.text;
+    const first = text.indexOf(suggestion.original);
+    if (first < 0 || text.indexOf(suggestion.original, first + 1) >= 0) {
+      setGrammarMessage("That text has changed. Run the check again to refresh suggestions.");
+      return;
+    }
+    setChapterForm((current) => ({
+      ...current,
+      text: current.text.replace(suggestion.original, suggestion.replacement),
+    }));
+    setGrammarSuggestions((current) => current.filter((item) => item !== suggestion));
   }
 
   function editChapter(i) {
@@ -210,8 +267,22 @@ export default function StudioPage() {
                 <input type="url" className="input-styled" placeholder="https://example.com/audio.mp3" value={chapterForm.musicUrl} onChange={setC("musicUrl")} />
               </div>
               <div className="form-group" style={s("margin-bottom: 16px")}>
-                <label>Chapter Content</label>
-                <textarea className="input-styled" rows={10} placeholder="Write your chapter here..." required value={chapterForm.text} onChange={setC("text")} />
+                <label htmlFor="studio-chapter-content">Chapter Content</label>
+                <p style={s("color: var(--muted); font-size: 12px; margin: 0 0 8px")}>Optional AI grammar helper. When you click Check Grammar, your chapter text is sent to the configured AI provider for suggestions.</p>
+                <button type="button" className="btn-primary" disabled={isCheckingGrammar || !chapterForm.text.trim()} onClick={checkGrammar} style={s("width: auto; padding: 8px 14px; margin-bottom: 10px; background: var(--muted)")}>
+                  {isCheckingGrammar ? "Checking…" : "Check Grammar"}
+                </button>
+                <textarea id="studio-chapter-content" className="input-styled" rows={10} placeholder="Write your chapter here..." required value={chapterForm.text} onChange={setC("text")} />
+                {grammarMessage && <p role="status" style={s("color: var(--muted); font-size: 13px; margin: 8px 0")}>{grammarMessage}</p>}
+                {!!grammarSuggestions.length && <div aria-label="Grammar suggestions" style={s("display: flex; flex-direction: column; gap: 10px; margin-top: 10px")}>
+                  {grammarSuggestions.map((suggestion, index) => (
+                    <article key={`${suggestion.original}-${index}`} style={s("padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px")}>
+                      <p style={s("margin: 0 0 6px")}><strong>Consider:</strong> “{suggestion.original}” → “{suggestion.replacement}”</p>
+                      <p style={s("color: var(--muted); font-size: 13px; margin: 0 0 10px")}>{suggestion.explanation}</p>
+                      <button type="button" className="btn-primary" onClick={() => applyGrammarSuggestion(suggestion)} style={s("width: auto; padding: 6px 12px")}>Apply suggestion</button>
+                    </article>
+                  ))}
+                </div>}
               </div>
               <div style={s("display: flex; gap: 12px")}>
                 <button type="submit" className="btn-primary" style={s("width: auto; padding: 10px 20px")}>Save Chapter</button>
