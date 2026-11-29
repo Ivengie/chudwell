@@ -44,7 +44,6 @@ export default function Layout() {
     { label: "Advanced Search", icon: "✎", to: "/advanced-search" },
     { label: "Browse", icon: "🔍︎", to: "/browse" },
     ...(isLoggedIn ? [{ label: "Shelves", icon: "📚︎", to: "/shelves" }] : []),
-    ...(role === "writer" ? [{ label: "Reader Requests", icon: "📨", to: "/shared-requests" }] : []),
   ];
   const drawerTitle = !isLoggedIn ? "Dashboard" : role === "writer" ? "Writer Dashboard" : "Reader Dashboard";
 

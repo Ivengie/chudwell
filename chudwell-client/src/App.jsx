@@ -11,7 +11,6 @@ import SearchResultsPage from "./pages/SearchResultsPage.jsx";
 import ShelvesPage from "./pages/ShelvesPage.jsx";
 import ReaderPage from "./pages/ReaderPage.jsx";
 import StudioPage from "./pages/StudioPage.jsx";
-import SharedRequestsPage from "./pages/SharedRequestsPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 
@@ -30,7 +29,6 @@ export default function App() {
                 <Route path="/shelves" element={<RequireRole allow={["reader", "writer"]}><ShelvesPage /></RequireRole>} />
                 <Route path="/read/:bookId/:chapter?" element={<ReaderPage />} />
                 <Route path="/studio/:type/:bookId" element={<RequireRole allow={["writer"]}><StudioPage /></RequireRole>} />
-                <Route path="/shared-requests" element={<RequireRole allow={["writer"]}><SharedRequestsPage /></RequireRole>} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>
