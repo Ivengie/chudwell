@@ -157,6 +157,7 @@ Vercel functions do not provide a persistent local filesystem for application da
    - `CLIENT_ORIGIN`: `https://ivengie.github.io` (the site origin, without `/chudwell/`).
    - `TURSO_DATABASE_URL`: the database URL from Turso.
    - `TURSO_AUTH_TOKEN`: the database auth token from Turso.
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`: Cloudinary credentials for cover uploads. Keep the API secret private.
    - `OPENROUTER_API_KEY`: a private OpenRouter API key for the optional writer grammar helper.
    - `OPENROUTER_MODEL`: optional; defaults to `recursive/flint-v1.0:free`.
 4. Deploy the project. Its deployment URL is the public API URL; opening the base URL returns JSON status, and `/api/health` checks the database connection.

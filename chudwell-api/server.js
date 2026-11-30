@@ -22,7 +22,8 @@ cloudinary.config({
 // Keep uploads in RAM (never write to Render's ephemeral disk)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB limit
+  // Keep under Vercel's default 4.5 MB request-body limit, including multipart overhead.
+  limits: { fileSize: 4 * 1024 * 1024 }, // 4 MB limit
   fileFilter: (_req, file, cb) => {
     if (!file.mimetype.startsWith("image/")) {
       return cb(new Error("Only image files are allowed."));
@@ -280,19 +281,31 @@ app.post(
       return res.status(500).json({ error: "Cloudinary is not configured on the server." });
     }
 
-    const uploadResult = await new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        {
-          folder: "chudwell/covers",
-          resource_type: "image",
-        },
-        (error, result) => {
-          if (error) return reject(error);
-          resolve(result);
-        },
-      );
-      stream.end(req.file.buffer);
-    });
+    let uploadResult;
+    try {
+      uploadResult = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          {
+            folder: "chudwell/covers",
+            resource_type: "image",
+          },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          },
+        );
+        stream.end(req.file.buffer);
+      });
+    } catch (error) {
+      console.error("Cloudinary cover upload failed:", error?.http_code || "unknown", error?.message || "unknown error");
+      if ([401, 403].includes(error?.http_code)) {
+        return res.status(502).json({ error: "Cloudinary rejected its API credentials. Check CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Vercel." });
+      }
+      if (error?.http_code === 400) {
+        return res.status(400).json({ error: "Cloudinary could not process this image. Try a JPG, PNG, or WebP cover under 4 MB." });
+      }
+      return res.status(502).json({ error: "Cloudinary could not store this cover right now. Check the Cloudinary settings or try again." });
+    }
 
     res.status(201).json({ url: uploadResult.secure_url });
   }),
@@ -439,6 +452,12 @@ app.patch("/api/writer/reader-requests/:id", requireAuth, requireRole("writer"),
 
 app.use((error, _req, res, _next) => {
   console.error("API request failed:", error);
+  if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).json({ error: "Cover images must be 4 MB or smaller." });
+  }
+  if (error?.message === "Only image files are allowed.") {
+    return res.status(400).json({ error: "Choose an image file for the cover." });
+  }
   res.status(500).json({ error: "An unexpected server error occurred." });
 });
 

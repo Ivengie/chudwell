@@ -54,6 +54,9 @@ export default function StudioPage() {
   };
 
   async function uploadCoverToCloud(file) {
+    if (file.size > 4 * 1024 * 1024) {
+      throw new Error("Cover images must be 4 MB or smaller. Choose a smaller image and try again.");
+    }
     const authToken = token || localStorage.getItem("token") || localStorage.getItem("chudwell_token");
 
     const formData = new FormData();
@@ -65,10 +68,16 @@ export default function StudioPage() {
       body: formData,
     });
 
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error || "Failed to upload cover image.");
+    let data = {};
+    try {
+      data = await response.json();
+    } catch {
+      // Vercel may return a non-JSON error page when a request is rejected before it reaches Express.
     }
+    if (!response.ok) {
+      throw new Error(data.error || `Cover upload failed (HTTP ${response.status}). Keep the image under 4 MB and check the API deployment logs.`);
+    }
+    if (!data.url) throw new Error("The server did not return a cover URL. Check the API deployment logs.");
     return data.url;
   }
 
