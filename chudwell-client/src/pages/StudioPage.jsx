@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useLibrary } from "../context/LibraryContext.jsx";
 import { useModal } from "../context/ModalContext.jsx";
+import { API_BASE_URL } from "../api.js";
 import { normalizeTags, s } from "../utils.js";
 
 const EMPTY_CHAPTER = { title: "", musicUrl: "", text: "" };
@@ -53,13 +54,12 @@ export default function StudioPage() {
   };
 
   async function uploadCoverToCloud(file) {
-    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
     const authToken = token || localStorage.getItem("token") || localStorage.getItem("chudwell_token");
 
     const formData = new FormData();
     formData.append("cover", file);
 
-    const response = await fetch(`${apiUrl}/api/upload/cover`, {
+    const response = await fetch(`${API_BASE_URL}/api/upload/cover`, {
       method: "POST",
       headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
       body: formData,
@@ -135,13 +135,12 @@ export default function StudioPage() {
       setGrammarSuggestions([]);
       return;
     }
-    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
     const authToken = token || localStorage.getItem("token") || localStorage.getItem("chudwell_token");
     setIsCheckingGrammar(true);
     setGrammarSuggestions([]);
     setGrammarMessage("");
     try {
-      const response = await fetch(`${apiUrl}/api/writer/grammar-check`, {
+      const response = await fetch(`${API_BASE_URL}/api/writer/grammar-check`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
