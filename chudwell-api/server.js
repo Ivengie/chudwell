@@ -199,7 +199,7 @@ app.post("/api/writer/grammar-check", requireAuth, requireRole("writer"), asyncR
         "X-Title": "Chudwell",
       },
       body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || "google/gemma-4-26b-a4b-it:free",
+        model: process.env.OPENROUTER_MODEL || "recursive/flint-v1.0:free",
         max_tokens: 1800,
         temperature: 0.2,
         provider: { require_parameters: true },

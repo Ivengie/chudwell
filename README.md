@@ -158,7 +158,7 @@ Vercel functions do not provide a persistent local filesystem for application da
    - `TURSO_DATABASE_URL`: the database URL from Turso.
    - `TURSO_AUTH_TOKEN`: the database auth token from Turso.
    - `OPENROUTER_API_KEY`: a private OpenRouter API key for the optional writer grammar helper.
-   - `OPENROUTER_MODEL`: optional; defaults to `google/gemma-4-26b-a4b-it:free`.
+   - `OPENROUTER_MODEL`: optional; defaults to `recursive/flint-v1.0:free`.
 4. Deploy the project. Its deployment URL is the public API URL; opening the base URL returns JSON status, and `/api/health` checks the database connection.
 
 Keep all secret values in Vercel's environment settings, not in GitHub or the frontend. The actual `.env` file is ignored by Git; `.env.example` contains placeholders only. Locally, the API defaults to `file:./chudwell.db` when `TURSO_DATABASE_URL` is unset.
